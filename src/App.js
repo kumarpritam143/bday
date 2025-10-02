@@ -1,129 +1,224 @@
 // src/App.js
-
 import { useState, useEffect, Suspense } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import Confetti from "react-confetti";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Environment, Float } from "@react-three/drei";
-
-// Correctly import the named export 'Model' and rename it to 'CakeModel'
-import { Model as CakeModel } from './CakeModel';
+import { Model as CakeModel } from "./CakeModel";
 
 // --- MAIN APP COMPONENT ---
-export default function App({ name, message, imageUrl }) {
+export default function App({ name, message }) {
   const [step, setStep] = useState(1);
   const nextStep = () => setStep((prev) => prev + 1);
 
   const renderStep = () => {
     switch (step) {
-      case 1: return <Intro onNext={nextStep} />;
-      case 2: return <Countdown onNext={nextStep} />;
-      case 3: return <CakeScene3D name={name} onNext={nextStep} />;
-      case 4: return <MessageCard name={name} message={message} onNext={nextStep} />;
-      case 5: return <FinalSurprise imageUrl={imageUrl} />;
-      default: return <Intro onNext={nextStep} />;
+      case 1: return <InitStep onNext={nextStep} />;
+      case 2: return <LoadPhotosStep onNext={nextStep} />; // photo array comes after cake
+      case 3: return <CompileStep onNext={nextStep} />;
+      case 4: return <DeployStep name={name} onNext={nextStep} />;
+      case 5: return <MessageCardStep name={name} message={message} onNext={nextStep} />;
+      case 6: return <FinalDeployment />;
+      default: return <InitStep onNext={nextStep} />;
     }
   };
 
   return (
-    <div className="min-h-screen w-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-pink-700 to-red-600 text-white p-4 overflow-hidden">
-      <AnimatePresence mode="wait">{renderStep()}</AnimatePresence>
+    <div className="min-h-screen w-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-pink-700 to-red-600 text-white p-4 overflow-hidden font-mono">
+      {renderStep()}
     </div>
   );
 }
 
-// --- PROPS & STEP COMPONENTS ---
-
+// --- DEFAULT PROPS ---
 App.defaultProps = {
-  name: "Alex",
-  message: "You're an amazing person, and I'm so lucky to know you. Wishing you a day filled with joy, laughter, and everything you wished for. Cheers to another fantastic year! 💖",
-  imageUrl: "/birthday_img1.jpg",
+  name: "Didi",
+  message: "You're amazing at Cloud Engineering! Wishing you endless joy, success, and surprises today. Happy Birthday! 🎉",
 };
 
+// --- BUTTON ---
 const AnimatedButton = ({ children, onClick, className = "" }) => (
-  <motion.button onClick={onClick} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.95 }} className={`mt-10 px-8 py-4 bg-yellow-400 text-purple-900 font-bold rounded-2xl shadow-xl transition-transform duration-200 z-50 ${className}`}>
+  <motion.button
+    onClick={onClick}
+    whileHover={{ scale: 1.1 }}
+    whileTap={{ scale: 0.95 }}
+    className={`mt-6 px-6 py-3 bg-yellow-400 text-purple-900 font-bold rounded-2xl shadow-xl transition-transform duration-200 ${className}`}
+  >
     {children}
   </motion.button>
 );
 
-const Intro = ({ onNext }) => (
-  <motion.div key="intro" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.7 }} className="text-center">
-    <Confetti numberOfPieces={120} recycle={true} />
-    <h1 className="text-3xl md:text-5xl font-extrabold tracking-wider animate-pulse drop-shadow-lg">
-      Something special is loading...
+// --- STEP 1: INIT WITH CAKE AND MESSAGE ---
+const InitStep = ({ onNext }) => (
+  <motion.div
+    className="text-center"
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: 1 }}
+  >
+    <Confetti numberOfPieces={80} recycle={true} />
+
+    {/* Cake Image */}
+   
+
+    {/* Happy Birthday Message */}
+    <h1 className="text-4xl md:text-6xl font-bold animate-pulse drop-shadow-lg mb-6 text-yellow-400">
+      🎉 Happy Birthday Didi! 🎉
     </h1>
-    <AnimatedButton onClick={onNext}>Click to Begin 🎉</AnimatedButton>
+
+    <AnimatedButton onClick={onNext}>Start Photo Memories 🚀</AnimatedButton>
   </motion.div>
 );
 
-const Countdown = ({ onNext }) => {
-  const [count, setCount] = useState(3);
+// --- STEP 2: LOAD PHOTO ARRAY ---
+const LoadPhotosStep = ({ onNext }) => {
+  const images = [
+    "/birthday_img1.jpg", "/birthday_img2.jpg", "/birthday_img3.jpg",
+    "/birthday_img4.jpg", "/birthday_img5.jpg", "/birthday_img6.jpg"
+  ];
+  const [loaded, setLoaded] = useState(0);
+  const total = images.length;
+
   useEffect(() => {
-    if (count > 0) {
-      const timer = setTimeout(() => setCount(count - 1), 1000);
-      return () => clearTimeout(timer);
-    } else {
-      const nextStepTimer = setTimeout(onNext, 1200);
-      return () => clearTimeout(nextStepTimer);
-    }
-  }, [count, onNext]);
+    // preload images
+    images.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+
+    const interval = setInterval(() => {
+      setLoaded((prev) => {
+        if (prev < total) return prev + 1;
+        clearInterval(interval);
+        setTimeout(onNext, 500);
+        return prev;
+      });
+    }, 400);
+
+    return () => clearInterval(interval);
+  }, [images, onNext]);
+
   return (
-    <motion.div key="countdown" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} transition={{ type: "spring", stiffness: 100 }} className="text-center">
-      <h1 className="text-4xl font-extrabold drop-shadow-lg">Your Special Day is Here!</h1>
-      <p className="text-9xl mt-6 font-extrabold animate-bounce">{count > 0 ? count : "🎂"}</p>
+    <motion.div className="text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <p className="text-2xl md:text-4xl drop-shadow-md">
+        Load Photo Array ({loaded}/{total}) Memory Commits Retrieved...
+      </p>
     </motion.div>
   );
 };
 
-const CakeScene3D = ({ name, onNext }) => (
-  <motion.div key="cake" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.5 }} className="w-full h-full flex flex-col items-center justify-center relative">
-    <Confetti numberOfPieces={400} recycle={false} />
-    <div className="w-full h-96 md:h-[500px]">
-      <Canvas camera={{ position: [0, 2, 10], fov: 60 }}>
-        <Suspense fallback={null}>
-          <ambientLight intensity={1.5} />
-          <directionalLight position={[10, 10, 5]} intensity={2} />
-          <directionalLight position={[-10, -10, -5]} intensity={1} />
-          <Float speed={1.5} rotationIntensity={0.2} floatIntensity={1.2}>
-            {/* Adjust scale and position for the new model */}
-            <CakeModel scale={350} position={[0, -1.5, 0]} />
-          </Float>
-          <Environment preset="sunset" />
-          <OrbitControls enableZoom={true} enablePan={false} autoRotate autoRotateSpeed={0.5} />
-        </Suspense>
-      </Canvas>
-    </div>
-    <div className="text-center z-10 -mt-8 md:-mt-16">
-      <p className="text-5xl font-extrabold drop-shadow-lg">Happy Birthday, {name}!</p>
-      <AnimatedButton onClick={onNext}>Open Your Gift 💌</AnimatedButton>
-    </div>
-  </motion.div>
-);
-
-
-const MessageCard = ({ name, message, onNext }) => (
-  <motion.div key="message" initial={{ y: 200, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -200, opacity: 0 }} transition={{ duration: 0.8 }} className="bg-white text-gray-800 p-8 rounded-2xl shadow-2xl max-w-md z-50 text-center">
-    <h1 className="text-3xl font-bold mb-4 text-purple-700">💌 A Message For You</h1>
-    <p className="text-lg leading-relaxed">Dear {name}, {message}</p>
-    <AnimatedButton onClick={onNext} className="bg-purple-600 text-white">One Last Surprise... ✨</AnimatedButton>
-  </motion.div>
-);
-
-const FinalSurprise = ({ imageUrl }) => {
-  const [isOpened, setIsOpened] = useState(false);
+// --- STEP 3: COMPILE CAKE MODULE ---
+const CompileStep = ({ onNext }) => {
+  const [log, setLog] = useState("Compiling Cake Module (3 Tiers)...");
+  useEffect(() => {
+    const t1 = setTimeout(() => setLog("Compile Complete ✅"), 2000);
+    const t2 = setTimeout(onNext, 3500);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [onNext]);
   return (
-    <motion.div key="surprise" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }} className="flex flex-col items-center z-50">
-      <AnimatePresence>
-        {!isOpened ? (
-          <motion.div key="giftbox" onClick={() => setIsOpened(true)} whileHover={{ scale: 1.1, rotate: 5 }} exit={{ scale: 3, opacity: 0, transition: { duration: 0.5 } }} className="w-48 h-48 bg-red-400 rounded-3xl shadow-2xl flex items-center justify-center text-8xl cursor-pointer">🎁</motion.div>
-        ) : (
-          <motion.div key="finalImage" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 120, duration: 0.8 }} className="text-center">
-            <img src="/birthday_img1.jpg" alt="Surprise" className="rounded-2xl shadow-lg w-80 md:w-96" />
-            <p className="mt-6 text-2xl font-semibold">Hope you have the best day ever! 🎉</p>
-          </motion.div>
+    <motion.div className="text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }}>
+      <p className="text-2xl md:text-4xl drop-shadow-md">{log}</p>
+    </motion.div>
+  );
+};
+
+// --- STEP 4: DEPLOY CAKE WITH CANDLE BLOW ---
+const DeployStep = ({ name, onNext }) => {
+  const [candleBlown, setCandleBlown] = useState(false);
+
+  return (
+    <motion.div className="w-full h-full flex flex-col items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }}>
+      <Confetti numberOfPieces={200} recycle={false} />
+      <p className="text-2xl md:text-4xl drop-shadow-md mb-4">Deploying Cake Module...</p>
+
+      <div className="w-full h-64 md:h-[400px] relative">
+        <Canvas camera={{ position: [0, 2, 10], fov: 60 }}>
+          <Suspense fallback={null}>
+            <ambientLight intensity={1.5} />
+            <directionalLight position={[10, 10, 5]} intensity={2} />
+            <Float speed={1.5} rotationIntensity={0.2} floatIntensity={1.2}>
+              <CakeModel scale={350} position={[0, -1.5, 0]} />
+            </Float>
+            <Environment preset="sunset" />
+            <OrbitControls enableZoom enablePan={false} autoRotate autoRotateSpeed={0.5} />
+          </Suspense>
+        </Canvas>
+        {!candleBlown && (
+          <AnimatedButton onClick={() => setCandleBlown(true)} className="absolute bottom-4 left-1/2 -translate-x-1/2">
+            Blow Candle 🕯️
+          </AnimatedButton>
         )}
-      </AnimatePresence>
+      </div>
+
+      {candleBlown && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }} className="mt-4">
+          <p className="text-3xl font-bold drop-shadow-lg">🎉 Candle Blown! Cutting Cake ✂️</p>
+          <AnimatedButton onClick={onNext} className="mt-4">Commit Message 💌</AnimatedButton>
+        </motion.div>
+      )}
+    </motion.div>
+  );
+};
+
+// --- STEP 5: MESSAGE CARD ---
+const MessageCardStep = ({ name, message, onNext }) => (
+  <motion.div className="bg-white text-gray-800 p-6 md:p-8 rounded-2xl shadow-2xl max-w-md z-50 text-center mx-4" initial={{ y: 200, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -200, opacity: 0 }} transition={{ duration: 0.8 }}>
+    <h1 className="text-2xl md:text-3xl font-bold mb-4 text-purple-700">💌 Commit Message</h1>
+    <p className="text-md md:text-lg leading-relaxed">Dear fizaaa aapiiiii, {message}</p>
+    <AnimatedButton onClick={onNext} className="bg-purple-600 text-white mt-4">Launch Final Module ✨</AnimatedButton>
+  </motion.div>
+);
+
+// --- STEP 6: FINAL DEPLOYMENT CAROUSEL ---
+const FinalDeployment = () => {
+  const [isOpened, setIsOpened] = useState(false);
+  const [rotation, setRotation] = useState(0);
+
+  const images = [
+    "/birthday_img1.jpg", "/birthday_img2.jpg", "/birthday_img3.jpg",
+    "/birthday_img4.jpg", "/birthday_img5.jpg", "/birthday_img6.jpg"
+  ];
+
+  useEffect(() => {
+    if (isOpened) {
+      const interval = setInterval(() => setRotation((prev) => prev + 0.5), 50);
+      return () => clearInterval(interval);
+    }
+  }, [isOpened]);
+
+  return (
+    <motion.div className="flex flex-col items-center justify-center min-h-screen px-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      {!isOpened ? (
+        <AnimatedButton onClick={() => setIsOpened(true)} className="text-6xl px-16 py-12">
+          🎁 Open Gift
+        </AnimatedButton>
+      ) : (
+        <div className="relative w-full max-w-lg h-[400px] flex items-center justify-center perspective-[1200px]">
+          <div className="absolute w-full h-full" style={{ transformStyle: "preserve-3d", transform: `rotateY(${rotation}deg)`, transition: "transform 0.3s linear" }}>
+            {images.map((img, index) => {
+              const angle = (360 / images.length) * index;
+              return (
+                <img
+                  key={index}
+                  src={img}
+                  alt={`Image ${index}`}
+                  className="absolute rounded-2xl shadow-xl object-cover border-2 border-white"
+                  style={{
+                    width: "200px",
+                    height: "200px",
+                    left: "50%",
+                    top: "50%",
+                    transform: `rotateY(${angle}deg) translateZ(300px) translateX(-50%) translateY(-50%)`,
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
       {isOpened && <Confetti numberOfPieces={300} recycle={false} />}
+      {isOpened && <p className="text-xl md:text-2xl text-yellow-300 mt-6">> $ cloud deploy --region=Global --success<br />🎉 Project Successfully Deployed on Cloud!</p>}
     </motion.div>
   );
 };

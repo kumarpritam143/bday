@@ -13,3 +13,16 @@ button {
   font-weight: bold;
   cursor: pointer;
 }
+/* Optional glowing border animation for the card */
+@keyframes cardGlow {
+  0% {
+    box-shadow: 0 0 15px #ff66cc, 0 0 30px #ff99ff;
+  }
+  100% {
+    box-shadow: 0 0 25px #ff99ff, 0 0 50px #ff66cc;
+  }
+}
+
+.bg-gradient-to-br {
+  animation: cardGlow 3s ease-in-out infinite alternate;
+}
