@@ -169,17 +169,34 @@ const MessageCardStep = ({ name, message, onNext }) => (
     <AnimatedButton onClick={onNext} className="bg-purple-600 text-white mt-4">Launch Final Module ✨</AnimatedButton>
   </motion.div>
 );
-
-// --- STEP 6: FINAL DEPLOYMENT CAROUSEL ---
+// --- STEP 6: FINAL DEPLOYMENT CAROUSEL WITH VIDEO BACKGROUND + MUSIC (Autoplay) ---
 const FinalDeployment = () => {
   const [isOpened, setIsOpened] = useState(false);
   const [rotation, setRotation] = useState(0);
+  const [currentVideo, setCurrentVideo] = useState(0);
+  const [audio, setAudio] = useState(null);
 
-  const images = [
-    "/birthday_img1.jpg", "/birthday_img2.jpg", "/birthday_img3.jpg",
-    "/birthday_img4.jpg", "/birthday_img5.jpg", "/birthday_img6.jpg"
+  // 🎥 Add your short videos here
+  const videos = [
+    "/videos/bg1.mp4",
+    "/videos/bg2.mp4",
+    "/videos/bg3.mp4",
+    "/videos/bg4.mp4",
+    "/videos/bg5.mp4",
   ];
 
+  // 📸 Birthday photos
+  const images = [
+    "/birthday_img1.jpg",
+    "/birthday_img2.jpg",
+    "/birthday_img3.jpg",
+    "/birthday_img4.jpg",
+    "/birthday_img5.jpg",
+    "/birthday_img6.jpg",
+    "/birthday_img8.jpg",
+  ];
+
+  // 🌀 Rotate continuously
   useEffect(() => {
     if (isOpened) {
       const interval = setInterval(() => setRotation((prev) => prev + 0.5), 50);
@@ -187,15 +204,77 @@ const FinalDeployment = () => {
     }
   }, [isOpened]);
 
+  // 🎬 Change videos every 5 seconds
+  useEffect(() => {
+    const videoInterval = setInterval(() => {
+      setCurrentVideo((prev) => (prev + 1) % videos.length);
+    }, 5000);
+    return () => clearInterval(videoInterval);
+  }, []);
+
+  // 🎵 Autoplay background music when site loads
+  useEffect(() => {
+    const bgMusic = new Audio("/sounds/birthday_song.mp3"); // Put your MP3 file in /public/sounds/
+    bgMusic.loop = true;
+    bgMusic.volume = 0;
+    bgMusic.play().catch((err) => console.log("Autoplay blocked:", err));
+    setAudio(bgMusic);
+
+    // Soft fade-in (smooth start)
+    const fadeInterval = setInterval(() => {
+      if (bgMusic.volume < 0.6) bgMusic.volume += 0.05;
+      else clearInterval(fadeInterval);
+    }, 200);
+
+    // Cleanup on unmount
+    return () => {
+      clearInterval(fadeInterval);
+      bgMusic.pause();
+      bgMusic.currentTime = 0;
+    };
+  }, []);
+
   return (
-    <motion.div className="flex flex-col items-center justify-center min-h-screen px-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <motion.div
+      className="flex flex-col items-center justify-center min-h-screen px-4 relative overflow-hidden"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+    >
+      {/* 🎥 Background Video */}
+      {videos.map((src, index) => (
+        <motion.video
+          key={index}
+          src={src}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover z-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: index === currentVideo ? 1 : 0 }}
+          transition={{ duration: 1.2 }}
+        />
+      ))}
+
+      {/* 🎁 Gift Button or Carousel */}
       {!isOpened ? (
-        <AnimatedButton onClick={() => setIsOpened(true)} className="text-6xl px-16 py-12">
+        <AnimatedButton
+          onClick={() => setIsOpened(true)}
+          className="text-6xl px-16 py-12 z-10"
+        >
           🎁 Open Gift
         </AnimatedButton>
       ) : (
-        <div className="relative w-full max-w-lg h-[400px] flex items-center justify-center perspective-[1200px]">
-          <div className="absolute w-full h-full" style={{ transformStyle: "preserve-3d", transform: `rotateY(${rotation}deg)`, transition: "transform 0.3s linear" }}>
+        <div className="relative w-full max-w-lg h-[400px] flex items-center justify-center perspective-[1200px] z-10 mt-10">
+          {/* 👇 mt-10 added for lower position */}
+          <div
+            className="absolute w-full h-full"
+            style={{
+              transformStyle: "preserve-3d",
+              transform: `rotateY(${rotation}deg)`,
+              transition: "transform 0.3s linear",
+            }}
+          >
             {images.map((img, index) => {
               const angle = (360 / images.length) * index;
               return (
@@ -208,7 +287,7 @@ const FinalDeployment = () => {
                     width: "200px",
                     height: "200px",
                     left: "50%",
-                    top: "50%",
+                    top: "60%", // 👈 lowered from 50% to 60% for better video visibility
                     transform: `rotateY(${angle}deg) translateZ(300px) translateX(-50%) translateY(-50%)`,
                   }}
                 />
@@ -217,8 +296,24 @@ const FinalDeployment = () => {
           </div>
         </div>
       )}
+
+      {/* 🎊 Confetti and Final Message */}
       {isOpened && <Confetti numberOfPieces={300} recycle={false} />}
-      {isOpened && <p className="text-xl md:text-2xl text-yellow-300 mt-6">> $ cloud deploy --region=Global --success<br />🎉 Project Successfully Deployed on Cloud!</p>}
+      {isOpened && (
+        <motion.p
+          className="text-xl md:text-2xl text-yellow-300 mt-8 z-10 text-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1 }}
+        >
+          &gt; $ cloud deploy --region=Global --success
+          <br />
+          💖 Not by blood, but by heart — my favorite didduuuu deployed successfully! 🎉
+        </motion.p>
+      )}
+
+      {/* 🌫 Overlay for better text contrast */}
+      <div className="absolute inset-0 bg-black/40 z-0"></div>
     </motion.div>
   );
 };

@@ -26,3 +26,10 @@ button {
 .bg-gradient-to-br {
   animation: cardGlow 3s ease-in-out infinite alternate;
 }
+style={{
+  width: "200px",
+  height: "200px",
+  left: "50%",
+  top: "70%", // 👈 top se neeche kar diya
+  transform: `rotateY(${angle}deg) translateZ(300px) translateX(-50%) translateY(-50%)`,
+}}
